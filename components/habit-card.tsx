@@ -1,45 +1,69 @@
 'use client'
 
+import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
+import { Trash2 } from 'lucide-react'
+import {
+  startOfWeek,
+  eachDayOfInterval,
+  endOfWeek,
+  format,
+  getDate,
+} from 'date-fns'
 
 interface HabitCardProps {
   habit: {
     id: string
     name: string
-    completedDays: number[]
+    completedDates: string[]
   }
-  onToggleDay: (habitId: string, day: number) => void
+  onToggleDay: (habitId: string, date: string) => void
+  onDelete: (habitId: string) => void
 }
 
-const days = [
-  { day: 10, label: 'M' },
-  { day: 11, label: 'T' },
-  { day: 12, label: 'W' },
-  { day: 13, label: 'T' },
-  { day: 14, label: 'F' },
-  { day: 15, label: 'S' },
-  { day: 16, label: 'S' },
-]
+const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
-export function HabitCard({ habit, onToggleDay }: HabitCardProps) {
+export function HabitCard({ habit, onToggleDay, onDelete }: HabitCardProps) {
+  const weekDays = useMemo(() => {
+    const now = new Date()
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 })
+    const weekEnd = endOfWeek(now, { weekStartsOn: 1 })
+    return eachDayOfInterval({ start: weekStart, end: weekEnd })
+  }, [])
+
+  const monthLabel = format(weekDays[0], 'MMM').toLowerCase()
+
+  const completedSet = useMemo(() => {
+    return new Set(habit.completedDates.map(d => d.slice(0, 10)))
+  }, [habit.completedDates])
+
   return (
-    <div className="rounded-3xl bg-card border border-border p-8 transition-all hover:border-foreground/20">
-      <div className="mb-6">
-        <h3 className="text-3xl font-medium tracking-tight text-foreground">
-          {habit.name}
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">jan</p>
+    <div className="group rounded-3xl bg-card border border-border p-8 transition-all hover:border-foreground/20">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h3 className="text-3xl font-medium tracking-tight text-foreground">
+            {habit.name}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{monthLabel}</p>
+        </div>
+        <button
+          onClick={() => onDelete(habit.id)}
+          className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="flex items-center gap-3">
-        {days.map(({ day, label }) => {
-          const isCompleted = habit.completedDays.includes(day)
+        {weekDays.map((day, i) => {
+          const dateStr = format(day, 'yyyy-MM-dd')
+          const isCompleted = completedSet.has(dateStr)
           return (
             <button
-              key={day}
-              onClick={() => onToggleDay(habit.id, day)}
+              key={dateStr}
+              onClick={() => onToggleDay(habit.id, dateStr)}
               className={cn(
-                'group flex flex-col items-center gap-2 transition-all',
+                'group/day flex flex-col items-center gap-2 transition-all',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full'
               )}
             >
@@ -51,10 +75,10 @@ export function HabitCard({ habit, onToggleDay }: HabitCardProps) {
                     : 'bg-muted text-foreground hover:bg-muted/80'
                 )}
               >
-                {day}
+                {getDate(day)}
               </div>
               <span className="text-xs font-medium text-muted-foreground uppercase">
-                {label}
+                {dayLabels[i]}
               </span>
             </button>
           )
